@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Serverless Voting App</title>
+  <style>
+    * { box-sizing: border-box; margin:0; padding:0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #4e54c8 0%, #8f94fb 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      min-height: 100vh;
+      text-align: center;
+      padding: 40px 20px;
+    }
+    h1 { font-size:3rem; margin-bottom:20px; text-shadow:2px 2px 4px rgba(0,0,0,0.3); }
+    #message { margin-bottom:20px; font-size:1.2rem; font-weight:bold; }
+    .vote-buttons { display:flex; flex-wrap:wrap; justify-content:center; gap:20px; margin-bottom:40px; }
+    button {
+      background-color: #ff6f61;
+      color: #fff;
+      border: none;
+      padding: 15px 30px;
+      font-size: 1.2rem;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    button:hover { transform: translateY(-3px); background-color: #ff3b2f; }
+    #results { margin-top:30px; text-align:center; }
+    #results ul { list-style:none; padding:0; font-size:1.2rem; }
+    footer { margin-top:40px; font-size:0.9rem; opacity:0.8; }
+  </style>
+</head>
+<body>
+  <h1>Serverless Voting App</h1>
+  <div id="message">Please select a candidate below:</div>
+
+  <div class="vote-buttons" id="voteButtons">
+    <button onclick="vote('Alice')">Vote for Alice</button>
+    <button onclick="vote('Bob')">Vote for Bob</button>
+    <button onclick="vote('Charlie')">Vote for Charlie</button>
+  </div>
+
+  <div id="results">
+    <h2>Current Results</h2>
+    <ul id="resultsList"></ul>
+  </div>
+
+  <footer>Powered by AWS | &copy; 2025</footer>
+
+  <script>
+    // API Gateway endpoints
+    const apiBase = "https://xptdycklzf.execute-api.us-east-1.amazonaws.com/prod";
+    const voteApiUrl = apiBase + "/vote";
+    const resultsApiUrl = apiBase + "/results";
+
+    // =========================
+    // Voting & Results functions
+    // =========================
+    function vote(candidate) {
+      const messageDiv = document.getElementById('message');
+
+      fetch(voteApiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidate })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error("Failed to record vote");
+        return res.json();
+      })
+      .then(data => {
+        messageDiv.innerHTML = `✅ Your vote for ${candidate} is successful.`;
+        messageDiv.style.color = "#ffd700";
+        fetchResults();
+      })
+      .catch(err => {
+        messageDiv.innerText = "⚠️ Error recording your vote. Try again.";
+        console.error(err);
+      });
+    }
+
+    async function fetchResults() {
+      try {
+        const res = await fetch(resultsApiUrl);
+        if (!res.ok) throw new Error("Failed to fetch results");
+        const data = await res.json();
+
+        const resultsList = document.getElementById("resultsList");
+        resultsList.innerHTML = "";
+        for (const [candidate, count] of Object.entries(data)) {
+          const li = document.createElement("li");
+          li.innerText = `${candidate}: ${count}`;
+          resultsList.appendChild(li);
+        }
+      } catch (err) {
+        console.error("Error fetching results:", err);
+      }
+    }
+
+    // Auto-refresh results every 5 seconds
+    fetchResults();
+    setInterval(fetchResults, 5000);
+  </script>
+</body>
+</html>
